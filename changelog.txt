@@ -1,3 +1,6 @@
+3.0.11
+- fix L2Backpack content deleted when one of the items in backpack no longer exist due to mod removal
+
 3.0.10
 - fix crash with create power grid, add damage tracker jar here.
 
