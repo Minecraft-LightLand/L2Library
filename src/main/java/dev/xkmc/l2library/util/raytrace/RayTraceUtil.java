@@ -128,9 +128,17 @@ public class RayTraceUtil {
 			Vec3 vec3 = player.getEyePosition();
 			Vec3 vec31 = player.getViewVector(1.0F).scale(range);
 			Vec3 vec32 = vec3.add(vec31);
-			AABB aabb = player.getBoundingBox().expandTowards(vec31).inflate(1.0D);
+			// 搜索框必须真正包住整条射线。用 player.getBoundingBox().expandTowards(vec31) 时，
+			// expandTowards 只在 vec 的<b>各分量方向</b>上扩展：平视时 vec31.y ≈ 0，高度方向
+			// 完全不扩，框就只有玩家自己那 1.8 格高 —— 十几格高的巨型实体上半身落在框外，
+			// 被 level.getEntities 直接过滤掉，准星指上半身永远选不中。
+			AABB aabb = new AABB(vec3, vec32).inflate(1.0D);
 			double sq = range * range;
 			Predicate<Entity> predicate = (e) -> (e instanceof LivingEntity) && !e.isSpectator();
+			// 高亮目标必须与「选中」保持一致，否则会出现「能选中但不亮」。
+			// 直接复用 ProjectileUtil 的结果：ModularGolems 的注入会在这里把
+			// 「命中坐骑本体」改判成「命中它身上真正被指向的那一层乘客」，
+			// 两边拿到同一个实体，高亮自然跟着走。
 			EntityHitResult result = ProjectileUtil.getEntityHitResult(player, vec3, vec32, aabb, predicate, sq);
 			if (result != null && vec3.distanceToSqr(result.getLocation()) < sq) {
 				RayTraceUtil.TARGET.updateTarget(result.getEntity());
